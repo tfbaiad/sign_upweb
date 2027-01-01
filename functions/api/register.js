@@ -1,5 +1,14 @@
+import { isCollectionOpen } from '../_lib/collection.js';
+
 export async function onRequestPost({ request, env }) {
   let body; try { body = await request.json(); } catch { return json({ error: '请求格式错误' }, 400); }
+  try {
+    if (!(await isCollectionOpen(env.LEAGUE_DB, 'signup'))) {
+      return json({ error: '当前已停止收集报名表，暂无法提交，请留意赛事公告' }, 403);
+    }
+  } catch {
+    return json({ error: '服务器暂时无法处理报名，请联系赛事管理员' }, 500);
+  }
   const fields = ['player_name', 'steam_id', 'qq', 'backup_phone', 'rank', 'school'];
   const row = Object.fromEntries(fields.map(k => [k, String(body?.[k] ?? '').trim()]));
   for (const key of ['player_name', 'steam_id', 'qq', 'rank', 'school']) if (!row[key]) return json({ error: '请填写所有必填项' }, 400);

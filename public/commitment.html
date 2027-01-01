@@ -39,7 +39,51 @@
 </form><p class="note">提交成功后，承诺书信息将保存至赛事数据库。请确认所填信息无误后再提交。</p></section>
 </main>
 <script>
-const form=document.querySelector('#commitmentForm'),statusBox=document.querySelector('#status'),submitBtn=document.querySelector('#submitBtn');
-document.querySelector('#signed_date').value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-form.addEventListener('submit',async e=>{e.preventDefault();statusBox.textContent='';submitBtn.disabled=true;submitBtn.textContent='正在提交…';const payload=Object.fromEntries(new FormData(form).entries());payload.agree=document.querySelector('#agree').checked;try{const r=await fetch('/api/commitment',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'提交失败，请稍后重试');statusBox.textContent='承诺书提交成功！感谢配合。';statusBox.style.color='#167344';form.reset();document.querySelector('#signed_date').value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(err){statusBox.textContent=err.message||'网络异常，请稍后重试';statusBox.style.color='#b42318'}finally{submitBtn.disabled=false;submitBtn.textContent='确认并提交承诺书'}});
+const form=document.querySelector('#commitmentForm'),statusBox=document.querySelector('#status'),submitBtn=document.querySelector('#submitBtn'),entry=document.querySelector('.entry');
+let collectionOpen=true,submitting=false;
+function setCollectionBanner(closed){
+  let banner=entry.querySelector('.collect-banner');
+  if(closed){
+    if(!banner){banner=document.createElement('div');banner.className='collect-banner';banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');entry.insertBefore(banner,form);}
+    banner.innerHTML='<strong>当前已停止收集承诺书</strong><span>承诺内容仍可正常查看；信息填写框已变灰，暂无法填写和提交，恢复收集后可继续填写，请留意赛事公告。</span>';
+    banner.hidden=false;
+  }else if(banner){banner.remove();}
+}
+function applyCollection(open){
+  collectionOpen=open!==false;
+  const closed=!collectionOpen;
+  form.classList.toggle('is-collect-closed',closed);
+  form.querySelectorAll('input,select').forEach(el=>{el.disabled=closed;});
+  if(closed){submitBtn.disabled=true;submitBtn.textContent='已停止收集承诺书';}
+  else if(!submitting){submitBtn.disabled=false;submitBtn.textContent='确认并提交承诺书';}
+  setCollectionBanner(closed);
+}
+async function loadCollection(){
+  try{const r=await fetch('/api/collection',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();if(typeof d.commitment==='boolean')applyCollection(d.commitment);}catch(e){}
+}
+const signedDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+document.querySelector('#signed_date').value=signedDate();
+loadCollection();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCollection();});
+window.setInterval(loadCollection,30000);
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  statusBox.textContent='';
+  if(!collectionOpen){statusBox.textContent='当前已停止收集承诺书，暂无法提交，请留意赛事公告。';statusBox.style.color='#b42318';applyCollection(false);return;}
+  submitting=true;submitBtn.disabled=true;submitBtn.textContent='正在提交…';
+  const payload=Object.fromEntries(new FormData(form).entries());
+  payload.agree=document.querySelector('#agree').checked;
+  try{
+    const r=await fetch('/api/commitment',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok){if(r.status===403)applyCollection(false);throw new Error(data.error||'提交失败，请稍后重试');}
+    statusBox.textContent='承诺书提交成功！感谢配合。';statusBox.style.color='#167344';form.reset();document.querySelector('#signed_date').value=signedDate();
+  }catch(err){
+    statusBox.textContent=err.message||'网络异常，请稍后重试';statusBox.style.color='#b42318';
+  }finally{
+    submitting=false;
+    if(collectionOpen){submitBtn.disabled=false;submitBtn.textContent='确认并提交承诺书';}
+    else{submitBtn.disabled=true;submitBtn.textContent='已停止收集承诺书';}
+  }
+});
 </script><script src="/portal.js"></script></body></html>

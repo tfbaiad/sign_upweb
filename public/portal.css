@@ -359,6 +359,68 @@ textarea {
   cursor: wait;
 }
 
+/* 停止收集：填写框与提交按钮变灰、无法填写 */
+.portal-page-content .is-collect-closed label {
+  color: #84919c;
+}
+
+.portal-page-content .is-collect-closed input:not([type="checkbox"]):not([type="radio"]):disabled,
+.portal-page-content .is-collect-closed select:disabled,
+.portal-page-content .is-collect-closed textarea:disabled {
+  background: #f0f3f5 !important;
+  border-color: #d8e0e5 !important;
+  color: #8a97a2 !important;
+  -webkit-text-fill-color: #8a97a2;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.portal-page-content .is-collect-closed input[type="checkbox"]:disabled,
+.portal-page-content .is-collect-closed input[type="radio"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.portal-page-content form.is-collect-closed button:disabled {
+  background: #aab6bd !important;
+  color: #fff !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* 停止收集提示条：报名表页嵌在面板标题下，承诺书页嵌在填写区标题下 */
+.collect-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  background: #fff8ed;
+  border: 1px solid #f0d39b;
+  border-left: 4px solid #d98b1f;
+  border-radius: 4px;
+  color: #7a4a08;
+  font: 13px/1.75 "Microsoft YaHei", Arial, sans-serif;
+}
+
+.collect-banner strong {
+  color: #6b3f05;
+  font-size: 13.5px;
+}
+
+.collect-banner span {
+  color: #8a5a16;
+}
+
+.portal-page-content .panel > .collect-banner {
+  margin: 0;
+  padding: 10px 22px;
+  border-top: 0;
+  border-right: 0;
+  border-left: 0;
+  border-radius: 0;
+}
+
 /* 表单控件 */
 .portal-content input:not([type="checkbox"]):not([type="radio"]),
 .portal-content select,
@@ -588,6 +650,60 @@ textarea {
 
 .portal-notice p {
   margin: 4px 0 0;
+}
+
+/* 首页收集状态提示：管理员停止收集报名表 / 承诺书时显示 */
+.portal-collection-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 0 0 12px;
+  padding: 12px 15px;
+  background: #fff8ed;
+  border: 1px solid #f0d39b;
+  border-left: 4px solid #d98b1f;
+  border-radius: 4px;
+  color: #7a4a08;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.portal-collection-alert-icon {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #d98b1f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.portal-collection-alert-body {
+  min-width: 0;
+}
+
+.portal-collection-alert strong {
+  display: block;
+  margin-bottom: 1px;
+  color: #6b3f05;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.portal-collection-alert p {
+  margin: 0;
+  color: #8a5a16;
+}
+
+.portal-collection-alert a {
+  color: #8a4b00;
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 /* ============ 首页赛事时间表 ============ */
@@ -1208,6 +1324,35 @@ textarea {
 }
 
 @media (max-width: 640px) {
+  .portal-collection-alert {
+    gap: 9px;
+    padding: 11px 12px;
+  }
+
+  .portal-collection-alert-icon {
+    flex-basis: 20px;
+    width: 20px;
+    height: 20px;
+    font-size: 13px;
+  }
+
+  .portal-collection-alert strong {
+    font-size: 13px;
+  }
+
+  .portal-collection-alert p {
+    font-size: 12.5px;
+  }
+
+  .collect-banner {
+    padding: 10px 12px;
+    font-size: 12.5px;
+  }
+
+  .portal-page-content .panel > .collect-banner {
+    padding: 10px 16px;
+  }
+
   .portal-content input:not([type="checkbox"]):not([type="radio"]),
   .portal-content select,
   .portal-content textarea,

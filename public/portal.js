@@ -220,6 +220,50 @@
     }
   }
 
+  /* ---------- 首页收集状态提示 ---------- */
+  // 报名表 / 承诺书收集开关由后台「收集控制」分别维护；接口不可用时默认按收集中处理。
+  let collectionState = { signup: true, commitment: true };
+
+  async function loadCollectionState() {
+    try {
+      const r = await fetch("/api/collection", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!r.ok) return false;
+      const data = await r.json().catch(() => ({}));
+      const next = { ...collectionState };
+      if (typeof data.signup === "boolean") next.signup = data.signup;
+      if (typeof data.commitment === "boolean")
+        next.commitment = data.commitment;
+      collectionState = next;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function collectionAlertMarkup() {
+    const signupStopped = collectionState.signup === false;
+    const commitmentStopped = collectionState.commitment === false;
+    if (!signupStopped && !commitmentStopped) return "";
+    const names = [];
+    if (signupStopped) names.push("报名表");
+    if (commitmentStopped) names.push("承诺书");
+    let detail;
+    if (signupStopped && commitmentStopped) {
+      detail =
+        "报名表和承诺书的填写框已变灰并停止提交，已提交的信息不受影响；恢复收集后可继续填写，请留意";
+    } else if (signupStopped) {
+      detail =
+        "报名表填写框已变灰并停止提交，已提交的报名信息不受影响；恢复收集后可继续填写，请留意";
+    } else {
+      detail =
+        "承诺书内容仍可查看，信息填写框已变灰并停止提交；恢复收集后可继续填写，请留意";
+    }
+    return `<div class="portal-collection-alert" role="status" aria-live="polite"><span class="portal-collection-alert-icon" aria-hidden="true">!</span><div class="portal-collection-alert-body"><strong>当前已停止收集：${names.join("、")}</strong><p>${detail}<a href="/news.html">赛事公告</a>。</p></div></div>`;
+  }
+
   const pad2 = (n) => String(n).padStart(2, "0");
   const dotDate = (iso) => iso.replace(/-/g, ".");
   const shortRange = (s) =>
@@ -398,7 +442,7 @@
 
   const target = document.querySelector("#portalContent");
   if (path === "index.html" || path === "") {
-    target.innerHTML = `<div class="portal-home-grid">
+    target.innerHTML = `<div id="portalCollectionAlert">${collectionAlertMarkup()}</div><div class="portal-home-grid">
       <div class="portal-home-left">
         <section class="portal-box portal-shortcuts-box" aria-labelledby="shortcutsTitle">
           <h3 id="shortcutsTitle"><span aria-hidden="true">▤</span>　快捷入口</h3>
@@ -423,13 +467,29 @@
       const current = target.querySelector("#portalSchedule");
       if (current) current.outerHTML = scheduleMarkup();
     };
+    const renderCollectionAlert = () => {
+      const box = target.querySelector("#portalCollectionAlert");
+      if (box) box.innerHTML = collectionAlertMarkup();
+    };
     loadSchedule().then((ok) => {
       if (ok) renderSchedule();
     });
+    loadCollectionState().then(renderCollectionAlert);
     window.setInterval(async () => {
       await loadSchedule();
       renderSchedule();
     }, 60000);
+    window.setInterval(async () => {
+      await loadCollectionState();
+      renderCollectionAlert();
+    }, 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) loadCollectionState().then(renderCollectionAlert);
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted)
+        loadCollectionState().then(renderCollectionAlert);
+    });
     return;
   }
   if (path === "rules.html") {

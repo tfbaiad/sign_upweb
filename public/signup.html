@@ -19,9 +19,53 @@
 </form><div class="status" id="status" role="status" aria-live="polite"></div><div class="notice">带 * 为必填项。请确认 Steam64 位 ID 和联系方式填写正确。请勿重复提交；如需修改信息，请联系赛事管理员。</div></section></main>
 <footer>高校联赛报名系统</footer>
 <script>
-const form=document.querySelector('#signup'),statusBox=document.querySelector('#status'),submitBtn=document.querySelector('#submit');
+const form=document.querySelector('#signup'),statusBox=document.querySelector('#status'),submitBtn=document.querySelector('#submit'),panel=document.querySelector('.panel');
+let collectionOpen=true,submitting=false;
+function setCollectionBanner(closed){
+  let banner=panel.querySelector('.collect-banner');
+  if(closed){
+    if(!banner){banner=document.createElement('div');banner.className='collect-banner';banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');panel.insertBefore(banner,form);}
+    banner.innerHTML='<strong>当前已停止收集报名表</strong><span>报名表填写框已变灰，暂无法填写和提交；已提交的信息不受影响，恢复收集后可继续填写，请留意赛事公告。</span>';
+    banner.hidden=false;
+  }else if(banner){banner.remove();}
+}
+function applyCollection(open){
+  collectionOpen=open!==false;
+  const closed=!collectionOpen;
+  form.classList.toggle('is-collect-closed',closed);
+  form.querySelectorAll('input,select').forEach(el=>{el.disabled=closed;});
+  if(closed){submitBtn.disabled=true;submitBtn.textContent='已停止收集报名表';}
+  else if(!submitting){submitBtn.disabled=false;submitBtn.textContent='提交报名';}
+  setCollectionBanner(closed);
+}
+async function loadCollection(){
+  try{const r=await fetch('/api/collection',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();if(typeof d.signup==='boolean')applyCollection(d.signup);}catch(e){}
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function showSubmitted(a){form.hidden=true;document.querySelector('.panel h2').textContent='我的报名信息';statusBox.style.color='#167344';statusBox.innerHTML=`<div style="line-height:2"><b>报名已完成</b><br>游戏名称：${esc(a.player_name)}<br>Steam64：${esc(a.steam_id)}<br>QQ：${esc(a.qq)}<br>备用手机号：${esc(a.backup_phone||'未填写')}<br>完美段位：${esc(a.rank)}<br>学校：${esc(a.school)}</div>`;document.querySelector('.notice').textContent='以上为当前账号已提交的报名信息。如需修改，请联系赛事管理员。'}
+loadCollection();
 (async()=>{try{const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok){statusBox.textContent='请先登录选手账号，再填写报名表。';form.hidden=true;return;}const d=await r.json(),a=d.account;document.querySelector('#steam_id').value=a.steam_id||'';if(a.player_id){showSubmitted(a);return;}}catch(e){statusBox.textContent='暂时无法读取账号信息，请刷新重试。';form.hidden=true;return;}})();
-form.addEventListener('submit',async e=>{e.preventDefault();statusBox.textContent='';submitBtn.disabled=true;submitBtn.textContent='正在提交…';const payload=Object.fromEntries(new FormData(form).entries());try{const r=await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'提交失败，请稍后重试');const me=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});const md=await me.json();showSubmitted(md.account);}catch(err){statusBox.textContent=err.message||'网络异常，请稍后重试';statusBox.style.color='#b42318'}finally{submitBtn.disabled=false;submitBtn.textContent='提交报名'}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCollection();});
+window.setInterval(loadCollection,30000);
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  statusBox.textContent='';
+  if(!collectionOpen){statusBox.textContent='当前已停止收集报名表，暂无法提交，请留意赛事公告。';statusBox.style.color='#b42318';applyCollection(false);return;}
+  submitting=true;submitBtn.disabled=true;submitBtn.textContent='正在提交…';
+  const payload=Object.fromEntries(new FormData(form).entries());
+  try{
+    const r=await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify(payload)});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok){if(r.status===403)applyCollection(false);throw new Error(data.error||'提交失败，请稍后重试');}
+    const me=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});
+    const md=await me.json();
+    showSubmitted(md.account);
+  }catch(err){
+    statusBox.textContent=err.message||'网络异常，请稍后重试';statusBox.style.color='#b42318';
+  }finally{
+    submitting=false;
+    if(collectionOpen){submitBtn.disabled=false;submitBtn.textContent='提交报名';}
+    else{submitBtn.disabled=true;submitBtn.textContent='已停止收集报名表';}
+  }
+});
 </script><script src="/portal.js"></script></body></html>
